@@ -21,6 +21,17 @@ function favicon () {
   return utils.extractFilename(config.get('application.favicon'))
 }
 
+function safeEval (code: string): string {
+  if (/^[0-9+\-*/%() \s]+$/.test(code)) {
+    return String(Function('return ' + code)()) // eslint-disable-line no-new-func
+  }
+  const sMatch = code.match(/^'((?:[^'\\]|\\.)*)'$/) || code.match(/^"((?:[^"\\]|\\.)*)"$/) || code.match(/^`((?:[^`\\]|\\.)*)`$/)
+  if (sMatch) {
+    return sMatch[1].replace(/\\(.)/g, '$1')
+  }
+  throw new Error('Unsafe expression')
+}
+
 export function getUserProfile () {
   return async (req: Request, res: Response, next: NextFunction) => {
     let template: string
@@ -58,7 +69,7 @@ export function getUserProfile () {
         if (!code) {
           throw new Error('Username is null')
         }
-        username = eval(code) // eslint-disable-line no-eval
+        username = safeEval(code)
       } catch (err) {
         username = '\\' + username
       }
